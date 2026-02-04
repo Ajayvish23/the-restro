@@ -3,6 +3,8 @@ import cors from "cors"
 import mongoose from "mongoose";
 import express from "express";
 const app = express();
+import 'dotenv/config'
+
 
 import session from "express-session";
 import passport from "passport";
@@ -12,7 +14,7 @@ import Cart from "./models/Cart.js";
 import isLoggedIn from "./middleware/isLoggedIn.js";
 
 app.use(cors({
-    origin: "http://localhost:5173", // EXACT frontend URL
+    origin: process.env.FRONTEND_URL, // EXACT frontend URL
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],
@@ -20,7 +22,7 @@ app.use(cors({
 app.use(express.json());
 
 async function connectToDB(){
-    await mongoose.connect('mongodb://127.0.0.1:27017/therestro')
+    await mongoose.connect(process.env.MONGO_URL)
 }
 connectToDB()
     .then(()=>{console.log("connected to DB...")})
@@ -30,7 +32,7 @@ connectToDB()
 
 app.use(
     session({
-        secret:"session-secret",
+        secret:process.env.SESSION_SECRET,
         resave:false,
         saveUninitialized:false
     })
@@ -93,11 +95,9 @@ app.post("/api/logout",(req,res)=>{
 
 
 //Send user details on page load/refresh
-app.get("/api/getuser",(req,res)=>{
-    if (!req.user) {
-        return res.json({ user: null });
-    }
+app.get("/api/getuser", isLoggedIn,(req,res)=>{
     res.json({user: req.user})
+    console.log(req.user);
 })
 
 
@@ -117,15 +117,17 @@ app.post("/api/cart", isLoggedIn,async(req,res)=>{
             let cartItem=await new Cart({itemId, name, price, quantity,image,author});
         await cartItem.save();
         }
+        res.status(200).json({ success:true });
     }catch(err){
         console.log(err);
     }
 
 })
 
-app.get("/api/cart", async(req,res)=>{
+app.get("/api/cart", isLoggedIn,async(req,res)=>{
     try{
-        let cartData= await Cart.find();
+        let author=req.user._id
+        let cartData= await Cart.find({author});
         res.json(cartData);
     }catch(err){
         console.log(err);
@@ -140,6 +142,7 @@ app.post("/api/cart/delete", async(req, res)=>{
         console.log(id);
         let cartItem= await Cart.findByIdAndDelete(id);
         console.log(cartItem);
+        res.status(200).json({ success:true });
     }catch(err){
         console.log(err);
     }
@@ -158,6 +161,7 @@ app.post("/api/cart/update", async(req, res)=>{
             let cartItem= await Cart.findByIdAndUpdate(id, { $inc: { quantity: -1 } },{ new: true });
             console.log(cartItem);
         }
+        res.status(200).json({ success:true });
     }catch(err){
         console.log(err);
     }
