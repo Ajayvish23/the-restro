@@ -65,15 +65,15 @@ app.post("/api/register", wrapAsync(async(req,res)=>{
         let {username,email,password}=req.body;
         await User.register({username,email},password);
     }catch (err){
-        console.log(err.name);
+        //console.log(err.name);
         if(err.name==="UserExistsError"){
             res.status(400).json({message:"User already exist"})
         }
-        next(err);     // hands the error to Express’s global error handler.
+        next(err);     // hands the error to global error handler.
     }
 
     res.status(201).json({ message: "User registered successfully" });
-    console.log(username,email,password);
+    //console.log(username,email,password);
 }));
 
 
@@ -97,7 +97,7 @@ app.post("/api/logout",(req,res)=>{
 //Send user details on page load/refresh
 app.get("/api/getuser", isLoggedIn,(req,res)=>{
     res.json({user: req.user})
-    console.log(req.user);
+    //console.log(req.user);
 })
 
 
@@ -107,7 +107,7 @@ app.post("/api/cart", isLoggedIn,async(req,res)=>{
         let {itemId,name,price,quantity,image}= req.body;
         let author=req.user._id
         //console.log(cartItem)
-        console.log(author)
+        //console.log(author)
         const existingItem=await Cart.findOne({author,itemId});
         if(existingItem){
             existingItem.quantity+=1;
@@ -130,7 +130,7 @@ app.get("/api/cart", isLoggedIn,async(req,res)=>{
         let cartData= await Cart.find({author});
         res.json(cartData);
     }catch(err){
-        console.log(err);
+        //console.log(err);
         res.status(500).json({message:"Error fetching data"})
     }
 });
@@ -139,12 +139,13 @@ app.get("/api/cart", isLoggedIn,async(req,res)=>{
 app.post("/api/cart/delete", async(req, res)=>{
     try{
         let {id}= req.body;
-        console.log(id);
+        //console.log(id);
         let cartItem= await Cart.findByIdAndDelete(id);
-        console.log(cartItem);
+        //console.log(cartItem);
         res.status(200).json({ success:true });
     }catch(err){
-        console.log(err);
+        //console.log(err);
+        res.status(400).json({message:"Error deleting cart item"})
     }
 })
 
@@ -152,18 +153,19 @@ app.post("/api/cart/delete", async(req, res)=>{
 app.post("/api/cart/update", async(req, res)=>{
     try{
         let {id,inc}= req.body;
-        console.log(id,inc);
+
         if(inc){
             let cartItem= await Cart.findByIdAndUpdate(id, { $inc: { quantity: 1 } },{ new: true });
-            console.log(cartItem);
+            //console.log(cartItem);
         }
         else{
             let cartItem= await Cart.findByIdAndUpdate(id, { $inc: { quantity: -1 } },{ new: true });
-            console.log(cartItem);
+            //console.log(cartItem);
         }
         res.status(200).json({ success:true });
     }catch(err){
-        console.log(err);
+        //console.log(err);
+        res.status(400).json({message:"Error updating cart item"})
     }
 })
 
@@ -176,7 +178,7 @@ app.post("/api/cart/update", async(req, res)=>{
 //global error handler middleware
 app.use((err,req,res,next)=>{
     res.status(500).json({message:"Internal server error"});
-    console.error(err);
+    //console.error(err);
 });
 
 
